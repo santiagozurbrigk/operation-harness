@@ -1,5 +1,7 @@
 # Genesis Harness
 
+Repo: `santiagozurbrigk/operation-harness` · Producción: https://genesis-harness.vercel.app
+
 Un solo punto de acceso a todos los proyectos de Genesis, con dos caras:
 
 - **Servidor MCP** (`/api/mcp`): Claude y cualquier agente consultan todos los proyectos con contexto de cada uno.
