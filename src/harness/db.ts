@@ -58,6 +58,24 @@ export async function readOnly<T>(envVar: string, fn: (q: Query) => Promise<T>):
   }
 }
 
+/** Transacción de escritura (fase 3). Solo la usa el gateway al ejecutar un pedido ya aprobado. */
+export async function write<T>(envVar: string, fn: (q: Query) => Promise<T>): Promise<T> {
+  const client = await getPool(envVar).connect();
+  try {
+    await client.query("begin");
+    await client.query(`set local statement_timeout = ${TIMEOUT_MS}`);
+    const q: Query = async (sql, params = []) => (await client.query(sql, params as unknown[])).rows;
+    const out = await fn(q);
+    await client.query("commit");
+    return out;
+  } catch (e) {
+    await client.query("rollback").catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
+}
+
 export type Query = (sql: string, params?: unknown[]) => Promise<Record<string, unknown>[]>;
 
 /** Una sola consulta de lectura. */

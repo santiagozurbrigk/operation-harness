@@ -42,3 +42,14 @@ button { cursor:pointer; } button.primary { background:var(--acc); border-color:
 .kv { display:grid; grid-template-columns:140px 1fr; gap:6px 16px; margin-bottom:20px; }
 .kv dt { color:var(--mut); } .kv dd { margin:0; }
 .live { color:var(--mut); font-size:12px; margin-left:auto; }
+.badge { background:var(--acc); color:#fff; border-radius:99px; font-size:11px; font-weight:700; padding:1px 7px; margin-left:6px; }
+.pill.pending { color:var(--warn); border-color:#6b5420; } .pill.executed { color:var(--ok); border-color:#1f5c43; } .pill.failed, .pill.rejected { color:var(--err); border-color:#6b2a2a; }
+.approval { background:var(--panel); border:1px solid #6b5420; border-radius:12px; padding:18px; margin-bottom:14px; }
+.approval h3 { margin:0 0 4px; font-size:16px; }
+.approval .meta { color:var(--mut); font-size:12.5px; margin-bottom:12px; }
+.approval table { background:transparent; margin-bottom:14px; }
+.approval td.before { color:var(--mut); text-decoration:line-through; white-space:pre-wrap; word-break:break-word; }
+.approval td.after { white-space:pre-wrap; word-break:break-word; }
+.approval form { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.approval input[name=note] { flex:1; min-width:200px; }
+button.danger { border-color:#6b2a2a; color:var(--err); }

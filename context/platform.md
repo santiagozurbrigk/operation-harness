@@ -25,3 +25,7 @@ Campus, formularios pre-clase y panel de superadmin. React + Vite + Supabase. Re
 `platform_resumen_negocio`, `platform_buscar_persona`, `platform_persona`, `platform_lanzamientos`, `platform_actividad` (qué pasó en las últimas horas), `platform_alumnos`, `platform_sops`, y para todo lo demás `platform_esquema` + `platform_sql`.
 
 Algunas tablas con credenciales (por ejemplo `shopify_connections`) no son legibles desde el harness a propósito.
+
+## Escritura
+
+`platform_sop_crear` y `platform_sop_actualizar` piden crear o editar un SOP. No se aplican al llamarlas: quedan pendientes hasta que una persona las aprueba en el panel del harness. Avisale al usuario que tiene que aprobar ahí y consultá el resultado con `harness_aprobacion`. Ninguna otra tabla se puede modificar.

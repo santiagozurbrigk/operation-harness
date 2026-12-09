@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { isConfigured, NotConfiguredError } from "../db";
 import { CONTEXT_IDS, readContext } from "../context";
+import { getApproval, listApprovals } from "../approvals";
 import { harnessStatus } from "../status";
 import { defineTool } from "../types";
 import { platformPersona } from "./platform";
@@ -44,6 +45,29 @@ export const crossTools = [
     description: "Qué proyectos están conectados (base y repo), su latencia, y llamadas y errores de las últimas 24 horas.",
     input: z.object({}),
     run: () => harnessStatus(),
+  }),
+
+  defineTool({
+    name: "harness_aprobacion",
+    project: "harness",
+    title: "Estado de un pedido de cambio",
+    kind: "read",
+    description:
+      "Consulta un pedido de escritura por su pedido_id: si sigue pendiente, fue aprobado y aplicado (con el resultado), falló o fue rechazado (con el motivo). Sin id, lista los últimos pedidos.",
+    input: z.object({ pedido_id: z.string().uuid().optional() }),
+    run: async ({ pedido_id }) => {
+      const view = (a: NonNullable<Awaited<ReturnType<typeof getApproval>>>) => ({
+        pedido_id: a.id, tool: a.tool, estado: a.status === "pending" && a.expires_at <= new Date().toISOString() ? "vencido" : a.status,
+        pedido_por: a.actor, creado: a.created_at, vence: a.expires_at, decidido_por: a.decided_by, decidido: a.decided_at,
+        nota: a.decision_note, vista_previa: a.preview?.titulo ?? null, resultado: a.result, error: a.error,
+      });
+      if (pedido_id) {
+        const a = await getApproval(pedido_id);
+        if (!a) throw new Error("No existe un pedido con ese id.");
+        return view(a);
+      }
+      return (await listApprovals({ limit: 20 })).map(view);
+    },
   }),
 
   defineTool({

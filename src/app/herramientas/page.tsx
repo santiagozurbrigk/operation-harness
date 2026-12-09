@@ -10,7 +10,7 @@ export default async function ToolsPage() {
   return (
     <>
       <h1>Herramientas</h1>
-      <p className="sub">Lo que un agente conectado al harness puede hacer hoy. {TOOLS.length} tools, todas de solo lectura.</p>
+      <p className="sub">Lo que un agente conectado al harness puede hacer hoy. {TOOLS.length} tools. Las de tipo write no aplican nada por sí solas: dejan un pedido en Aprobaciones.</p>
       {[...groups].map(([project, tools]) => (
         <div key={project}>
           <h2>{project}</h2>

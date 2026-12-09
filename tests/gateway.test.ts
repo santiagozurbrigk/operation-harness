@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { _resetMemory, clip, getEvent, listEvents, statsByProject } from "@/harness/events";
-import { execute } from "@/harness/gateway";
+import { _resetApprovals, getApproval, listApprovals } from "@/harness/approvals";
+import { decide, execute } from "@/harness/gateway";
 import { TOOLS } from "@/harness/registry";
 import { defineTool, type ToolDef } from "@/harness/types";
 import { actorForToken, panelCookieOk, panelCookieValue, panelPasswordOk } from "@/lib/auth";
@@ -12,9 +13,26 @@ const echo = defineTool({
   run: async ({ texto }) => ({ dijo: texto }),
 }) as unknown as ToolDef;
 
+let applied: string[] = [];
+const writer = {
+  ...echo, name: "escribir", kind: "write",
+  preview: async ({ texto }: { texto: string }) => {
+    if (texto === "invalido") throw new Error("no existe");
+    return { titulo: `Escribir ${texto}`, cambios: [{ campo: "texto", despues: texto }] };
+  },
+  run: async ({ texto }: { texto: string }) => {
+    if (texto === "romper") throw new Error("no se pudo");
+    applied.push(texto);
+    return { hecho: texto };
+  },
+} as unknown as ToolDef;
+const find = (name: string) => (name === "escribir" ? writer : undefined);
+
 beforeEach(() => {
   delete process.env.HARNESS_DATABASE_URL;
   _resetMemory();
+  _resetApprovals();
+  applied = [];
 });
 
 describe("gateway", () => {
@@ -39,13 +57,46 @@ describe("gateway", () => {
     expect((await statsByProject())[0]).toMatchObject({ project: "harness", calls_24h: 1, errors_24h: 1 });
   });
 
-  it("niega las tools de escritura en la fase 1 y no las ejecuta", async () => {
-    let ran = false;
-    const write = { ...echo, name: "escribir", kind: "write", run: async () => { ran = true; } } as ToolDef;
-    const res = await execute(write, { texto: "x" }, { actor: "a" });
+  it("una tool de escritura no se ejecuta: deja un pedido pendiente con su vista previa", async () => {
+    const res = await execute(writer, { texto: "x" }, { actor: "agente" });
+    expect(applied).toEqual([]);
+    expect(res.event.status).toBe("pending");
+    const out = (res.ok && res.output) as { pedido_id: string; estado: string };
+    expect(out.estado).toBe("pendiente_de_aprobacion");
+    expect(await getApproval(out.pedido_id)).toMatchObject({ status: "pending", actor: "agente", preview: { titulo: "Escribir x" } });
+  });
+
+  it("aprobar ejecuta una sola vez aunque se apruebe dos veces a la vez", async () => {
+    const res = await execute(writer, { texto: "hola" }, { actor: "agente" });
+    const id = ((res.ok && res.output) as { pedido_id: string }).pedido_id;
+    const [a, b] = await Promise.all([decide(id, "approve", "Santi", find), decide(id, "approve", "Manu", find)]);
+    expect([a.ok, b.ok].filter(Boolean).length).toBe(1);
+    expect(applied).toEqual(["hola"]);
+    expect(await getApproval(id)).toMatchObject({ status: "executed", result: { hecho: "hola" } });
+    expect((await listEvents({ status: "ok" }))[0]).toMatchObject({ source: "panel", tool: "escribir" });
+  });
+
+  it("rechazar no ejecuta y después ya no se puede aprobar", async () => {
+    const res = await execute(writer, { texto: "no" }, { actor: "agente" });
+    const id = ((res.ok && res.output) as { pedido_id: string }).pedido_id;
+    expect((await decide(id, "reject", "Santi", find, "no corresponde")).ok).toBe(true);
+    expect((await decide(id, "approve", "Santi", find)).ok).toBe(false);
+    expect(applied).toEqual([]);
+    expect(await getApproval(id)).toMatchObject({ status: "rejected", decision_note: "no corresponde", decided_by: "Santi" });
+  });
+
+  it("si falla al aplicarse queda como fallido con el error", async () => {
+    const res = await execute(writer, { texto: "romper" }, { actor: "agente" });
+    const id = ((res.ok && res.output) as { pedido_id: string }).pedido_id;
+    const d = await decide(id, "approve", "Santi", find);
+    expect(d.ok).toBe(false);
+    expect(await getApproval(id)).toMatchObject({ status: "failed", error: "no se pudo" });
+  });
+
+  it("si la vista previa rechaza el pedido, no se crea nada", async () => {
+    const res = await execute(writer, { texto: "invalido" }, { actor: "agente" });
     expect(res.ok).toBe(false);
-    expect(ran).toBe(false);
-    expect(res.event.status).toBe("denied");
+    expect((await listApprovals()).length).toBe(0);
   });
 
   it("recorta salidas enormes en el log", () => {
@@ -55,8 +106,8 @@ describe("gateway", () => {
 });
 
 describe("registro de tools", () => {
-  it("todas son de lectura y tienen nombre único", () => {
-    expect(TOOLS.every((t) => t.kind === "read")).toBe(true);
+  it("tienen nombre único y toda tool de escritura define su vista previa", () => {
+    expect(TOOLS.filter((t) => t.kind !== "read").every((t) => typeof t.preview === "function")).toBe(true);
     expect(new Set(TOOLS.map((t) => t.name)).size).toBe(TOOLS.length);
   });
 });

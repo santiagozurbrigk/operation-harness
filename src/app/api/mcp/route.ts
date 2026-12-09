@@ -15,7 +15,8 @@ const INSTRUCTIONS = `Harness de Genesis: un solo punto de acceso a todos los pr
 - Empezá por harness_contexto (proyecto «general») si no conocés el negocio.
 - Para cualquier pregunta sobre una persona, usá cliente_360 con su email.
 - platform_* lee Genesis Platform (campus, CRM, clientes, pagos, SOPs); webinars_* lee el panel de webinars; repo_* lee los archivos de cualquier proyecto (en agency están bases, SOPs, lanzamientos y funnels).
-- Todo es de solo lectura y cada llamada queda registrada en el panel.`;
+- Casi todo es de solo lectura. Las tools de escritura (hoy: platform_sop_crear y platform_sop_actualizar) NO aplican el cambio: dejan un pedido que una persona aprueba en el panel. Decile al usuario que tiene que aprobarlo ahí y consultá el resultado con harness_aprobacion.
+- Cada llamada queda registrada en el panel.`;
 
 const handler = createMcpHandler(
   (server) => {

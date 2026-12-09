@@ -4,7 +4,7 @@ Servidor MCP + panel que da acceso de solo lectura a todos los proyectos de Gene
 
 ## Reglas
 
-- **Solo lectura.** Ninguna tool modifica un proyecto. Una tool de escritura no se habilita sin el flujo de aprobación (fase 3).
+- **Escritura solo con aprobación humana.** Una tool `kind: "write"` nunca se ejecuta al llamarla: el gateway crea un pedido y solo `decide()` (desde el panel) corre `run`. No agregar atajos que apliquen cambios sin ese paso, y dar al rol `harness_rw` el permiso mínimo que cada acción nueva necesite.
 - **Toda tool pasa por `execute()` de `src/harness/gateway.ts`.** Nunca llamar a `tool.run` directo: se pierde el log.
 - **Nunca pedir ni mostrar claves en el chat** ni subir `.env*`. Las claves van en Vercel o en `.env.local`.
 - Las consultas a bases de proyectos usan `ro` / `readOnly` / `freeSelect` de `src/harness/db.ts`; no abrir conexiones por fuera.
