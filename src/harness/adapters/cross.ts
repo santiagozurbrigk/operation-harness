@@ -2,6 +2,8 @@ import { z } from "zod";
 import { isConfigured, NotConfiguredError } from "../db";
 import { CONTEXT_IDS, readContext } from "../context";
 import { getApproval, listApprovals } from "../approvals";
+import { computeAlerts } from "../alerts";
+import { buildReport, getReport, todayAR } from "../report";
 import { harnessStatus } from "../status";
 import { defineTool } from "../types";
 import { platformPersona } from "./platform";
@@ -45,6 +47,32 @@ export const crossTools = [
     description: "Qué proyectos están conectados (base y repo), su latencia, y llamadas y errores de las últimas 24 horas.",
     input: z.object({}),
     run: () => harnessStatus(),
+  }),
+
+  defineTool({
+    name: "harness_alertas",
+    project: "harness",
+    title: "Alertas del negocio",
+    kind: "read",
+    description:
+      "Lo que necesita atención ahora, ordenado por severidad: cuotas vencidas y por vencer, leads calificados sin contactar, llamadas sin resultado, alumnos inactivos (riesgo de abandono), onboarding pendiente, tareas vencidas, y pedidos de cambio sin aprobar. Cada alerta trae los casos concretos y qué hacer.",
+    input: z.object({}),
+    run: () => computeAlerts(),
+  }),
+
+  defineTool({
+    name: "harness_reporte",
+    project: "harness",
+    title: "Reporte diario",
+    kind: "read",
+    description:
+      "Reporte de un día (calendario de Argentina): registros, calificados, contactos del SDR, aplicaciones, agendas, ventas, cobrado y clientes nuevos, comparado con el día anterior, más el avance de los lanzamientos vigentes contra su meta y las alertas. Sin fecha: hoy hasta ahora. Los días cerrados se guardan solos cada mañana.",
+    input: z.object({ dia: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("AAAA-MM-DD") }),
+    run: async ({ dia }) => {
+      const day = dia ?? todayAR();
+      if (day > todayAR()) throw new Error("Ese día todavía no llegó.");
+      return (day < todayAR() && (await getReport(day))) || buildReport(day);
+    },
   }),
 
   defineTool({

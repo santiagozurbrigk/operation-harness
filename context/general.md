@@ -17,8 +17,12 @@ La clave común entre proyectos es el **email** de la persona (en minúsculas). 
 
 Recorrido típico: registro en la landing de un lanzamiento (`lead` + `lead_launches`) → SDR califica → llamada de venta (`sales_calls`) → cierre → ficha de cliente (`clients`) con plan de cuotas (`payments`) → acceso al campus (`profiles`) → onboarding → avance en las lecciones (`lesson_progress`).
 
+## Para empezar el día
+
+`harness_alertas` dice qué necesita atención ahora y `harness_reporte` da los números del día (o de un día pasado) comparados con el anterior.
+
 ## Reglas
 
-- El harness es de solo lectura. No inventes datos: si un proyecto no está conectado, decilo.
+- Casi todo es de solo lectura; los pocos cambios posibles requieren aprobación humana en el panel. No inventes datos: si un proyecto no está conectado, decilo.
 - Los montos están en USD salvo que la fila diga otra moneda.
 - En totales, recalculá porcentajes con las sumas; no promedies porcentajes.

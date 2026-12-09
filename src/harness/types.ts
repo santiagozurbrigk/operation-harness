@@ -36,7 +36,7 @@ export function defineTool<S extends z.ZodObject>(t: ToolDef<S>): ToolDef<S> {
 export interface HarnessEvent {
   id: string;
   created_at: string;
-  source: "mcp" | "panel" | "webhook" | "github" | "vercel";
+  source: "mcp" | "panel" | "webhook" | "github" | "vercel" | "cron";
   project: ProjectId;
   actor: string;
   tool: string;

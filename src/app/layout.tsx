@@ -17,6 +17,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {authed && (
             <nav>
               <Link href="/">Estado</Link>
+              <Link href="/alertas">Alertas</Link>
+              <Link href="/reportes">Reportes</Link>
               <Link href="/actividad">Actividad</Link>
               <Link href="/cambios">Modificaciones</Link>
               <Link href="/aprobaciones">Aprobaciones{pending > 0 && <span className="badge">{pending}</span>}</Link>
