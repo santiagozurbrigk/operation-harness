@@ -14,6 +14,7 @@ const GROUPS: { title: string; items: { href: string; label: string; icon: strin
     { href: "/aprobaciones", label: "Aprobaciones", icon: "check", badge: "approvals" },
     { href: "/eventos", label: "Interacciones", icon: "list" },
     { href: "/herramientas", label: "Herramientas", icon: "tool" },
+    { href: "/conectar", label: "Conectar Claude", icon: "external" },
   ] },
   { title: "Proyectos", items: [
     { href: "/proyectos", label: "Estado", icon: "server" },

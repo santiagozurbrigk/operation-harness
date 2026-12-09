@@ -43,3 +43,15 @@ export function panelCookieOk(value: string | undefined): boolean {
   const expected = panelCookieValue();
   return Boolean(expected && value && same(expected, value));
 }
+
+/** Personas con token del MCP configurado (para la pantalla Conectar del panel). */
+export function mcpPeople(): { name: string; token: string }[] {
+  const out: { name: string; token: string }[] = [];
+  for (const pair of (process.env.HARNESS_MCP_TOKENS ?? "").split(",")) {
+    const i = pair.indexOf(":");
+    if (i < 1) continue;
+    const name = pair.slice(0, i).trim(), token = pair.slice(i + 1).trim();
+    if (token.length >= 16) out.push({ name, token });
+  }
+  return out;
+}
