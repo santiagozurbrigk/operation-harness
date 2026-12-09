@@ -15,6 +15,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {authed && (
             <nav>
               <Link href="/">Estado</Link>
+              <Link href="/actividad">Actividad</Link>
+              <Link href="/cambios">Modificaciones</Link>
               <Link href="/eventos">Interacciones</Link>
               <Link href="/herramientas">Herramientas</Link>
             </nav>

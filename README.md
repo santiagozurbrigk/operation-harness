@@ -5,7 +5,7 @@ Repo: `santiagozurbrigk/operation-harness` · Producción: https://genesis-harne
 Un solo punto de acceso a todos los proyectos de Genesis, con dos caras:
 
 - **Servidor MCP** (`/api/mcp`): Claude y cualquier agente consultan todos los proyectos con contexto de cada uno.
-- **Panel** (`/`): estado de cada proyecto, cada interacción que pasó por el harness (quién, qué, entrada, salida, error) y el catálogo de tools.
+- **Panel** (`/`): estado de cada proyecto, actividad del negocio, modificaciones de código y deploys, cada interacción que pasó por el harness (quién, qué, entrada, salida, error) y el catálogo de tools.
 
 Fase 1: **solo lectura**. Nada de lo que hace el harness modifica un proyecto.
 
@@ -21,9 +21,9 @@ Fase 1: **solo lectura**. Nada de lo que hace el harness modifica un proyecto.
 ## Tools
 
 - **Cruzadas:** `cliente_360` (todo sobre un email en todos los proyectos), `harness_estado`, `harness_contexto`.
-- **platform:** `platform_resumen_negocio`, `platform_buscar_persona`, `platform_persona`, `platform_lanzamientos`, `platform_alumnos`, `platform_sops`, `platform_esquema`, `platform_sql`.
+- **platform:** `platform_resumen_negocio`, `platform_buscar_persona`, `platform_persona`, `platform_lanzamientos`, `platform_actividad`, `platform_alumnos`, `platform_sops`, `platform_esquema`, `platform_sql`.
 - **webinars:** `webinars_lanzamientos`, `webinars_persona`, `webinars_esquema`, `webinars_sql`.
-- **Repos de cualquier proyecto:** `repo_listar`, `repo_leer`, `repo_buscar`.
+- **Repos de cualquier proyecto:** `repo_listar`, `repo_leer`, `repo_buscar`, `repo_cambios` (commits, PRs y deploys).
 
 El contexto de cada proyecto está en `context/*.md` y se sirve como resource (`genesis://contexto/<id>`) y con `harness_contexto`.
 
@@ -74,6 +74,6 @@ Definirla con `defineTool` en el adapter del proyecto (nombre `<proyecto>_<qué>
 
 ## Qué sigue
 
-- **Fase 2:** eventos entrantes (webhooks de cada proyecto, commits y PRs de GitHub, deploys de Vercel) en el mismo timeline.
+- **Fase 2 (hecha, por lectura):** la actividad del negocio se lee de las tablas que Platform ya escribe (`src/harness/activity.ts`) y los commits, PRs y deploys se leen de GitHub (`src/harness/changes.ts`). No hay webhooks ni triggers en los proyectos: nada que instalar ni que pueda romper un proyecto.
 - **Fase 3:** tools de escritura con aprobación desde el panel (el gateway ya las registra como `denied`).
 - **Cerebro Genesis:** adapter `cerebro_*` y sección de suscripciones en `cliente_360`.

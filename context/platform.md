@@ -22,6 +22,6 @@ Campus, formularios pre-clase y panel de superadmin. React + Vite + Supabase. Re
 
 ## Tools
 
-`platform_resumen_negocio`, `platform_buscar_persona`, `platform_persona`, `platform_lanzamientos`, `platform_alumnos`, `platform_sops`, y para todo lo demás `platform_esquema` + `platform_sql`.
+`platform_resumen_negocio`, `platform_buscar_persona`, `platform_persona`, `platform_lanzamientos`, `platform_actividad` (qué pasó en las últimas horas), `platform_alumnos`, `platform_sops`, y para todo lo demás `platform_esquema` + `platform_sql`.
 
 Algunas tablas con credenciales (por ejemplo `shopify_connections`) no son legibles desde el harness a propósito.

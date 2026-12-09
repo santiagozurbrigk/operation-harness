@@ -57,3 +57,28 @@ describe("repo_*", () => {
     await expect(tool("repo_leer").run({ proyecto: "agency", ruta: "no/existe.md" }, {})).rejects.toThrow("404");
   });
 });
+
+describe("repo_cambios", () => {
+  it("arma commits, PRs y deploys, y avisa lo que no pudo leer", async () => {
+    const { repoChanges, _clearChangesCache } = await import("@/harness/changes");
+    _clearChangesCache();
+    server.removeAllListeners("request");
+    server.on("request", (req, res) => {
+      const u = req.url!;
+      res.setHeader("content-type", "application/json");
+      if (u.includes("/commits?")) return res.end(JSON.stringify([{ sha: "abcdef1234", html_url: "https://x/c", author: { login: "santi" }, commit: { message: "Arregla el form\n\ndetalle", author: { name: "S", date: "2026-12-09T20:00:00Z" } } }]));
+      if (u.includes("/pulls?")) return res.end(JSON.stringify([
+        { number: 5, title: "Uno", state: "closed", merged_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-01T00:00:00Z", user: { login: "a" }, html_url: "https://x/5" },
+        { number: 6, title: "Dos", state: "open", draft: true, merged_at: null, updated_at: "2026-12-02T00:00:00Z", user: { login: "b" }, html_url: "https://x/6" },
+      ]));
+      if (u.includes("/statuses")) return res.end(JSON.stringify([{ state: "success", environment_url: "https://app.vercel.app" }]));
+      if (u.includes("/deployments?")) { res.statusCode = 404; return res.end("{}"); }
+      res.statusCode = 404; res.end("{}");
+    });
+    const out = await repoChanges("agency");
+    expect(out.commits[0]).toMatchObject({ sha: "abcdef1", mensaje: "Arregla el form", autor: "santi" });
+    expect(out.pull_requests.map((p) => p.estado)).toEqual(["mergeado", "borrador"]);
+    expect(out.deploys).toEqual([]);
+    expect(out.avisos[0]).toContain("deploys");
+  });
+});

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { freeSelect, readOnly, ro, schemaOf } from "../db";
+import { ACTIVITY_TYPES, platformActivity } from "../activity";
 import { defineTool } from "../types";
 
 const DB = "PLATFORM_DATABASE_URL";
@@ -165,6 +166,21 @@ export const platformTools = [
              from lead_launches where $1::text is null or launch_id = $1 group by 1, 2 order by 1, 3 desc`, p);
         return { lanzamientos, etapas_crm: etapas, llamadas_y_ventas: llamadas, registros_por_fuente: fuentes };
       }),
+  }),
+
+  defineTool({
+    name: "platform_actividad",
+    project: "platform",
+    title: "Actividad reciente del negocio",
+    kind: "read",
+    description:
+      "Línea de tiempo de lo que pasó en Genesis Platform en las últimas horas: registros y movimientos de leads (optin, grupo, contacto del SDR, aplicación, agenda, resultado), pagos cobrados, clientes nuevos, usuarios nuevos del campus, formularios y onboarding enviados, y cambios en tareas.",
+    input: z.object({
+      horas: z.number().int().min(1).max(24 * 30).optional().describe("Ventana hacia atrás. Por defecto 24."),
+      tipo: z.enum(ACTIVITY_TYPES).optional().describe("Filtra por familia de evento"),
+      limite: z.number().int().min(1).max(500).optional(),
+    }),
+    run: ({ horas, tipo, limite }) => platformActivity({ horas, tipo, limite }),
   }),
 
   defineTool({

@@ -10,7 +10,7 @@ const TREE_TTL = 5 * 60_000;
 const proyecto = z.enum(PROJECTS.filter((p) => p.repoEnv).map((p) => p.id) as [string, ...string[]]);
 const treeCache = new Map<string, { at: number; files: { path: string; size: number }[]; sha: string }>();
 
-async function gh(path: string, accept = "application/vnd.github+json"): Promise<Response> {
+export async function gh(path: string, accept = "application/vnd.github+json"): Promise<Response> {
   const headers: Record<string, string> = { accept, "user-agent": "genesis-harness", "x-github-api-version": "2022-11-28" };
   if (process.env.GITHUB_TOKEN) headers.authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   const res = await fetch(api() + path, { headers, cache: "no-store" });
@@ -24,7 +24,7 @@ async function gh(path: string, accept = "application/vnd.github+json"): Promise
   return res;
 }
 
-function repoFor(id: string): string {
+export function repoFor(id: string): string {
   const repo = repoOf(getProject(id));
   if (!repo) throw new Error(`El proyecto ${id} no tiene repo configurado.`);
   return repo;
@@ -55,6 +55,17 @@ export async function repoPing(id: string): Promise<{ ok: boolean; ms: number; r
 }
 
 export const repoTools = [
+  defineTool({
+    name: "repo_cambios",
+    project: "harness",
+    title: "Cambios y deploys de un proyecto",
+    kind: "read",
+    description:
+      "Qué se modificó en un proyecto: últimos commits de la rama principal, pull requests recientes y deploys con su estado (los que Vercel informa a GitHub). Usar para saber qué cambió, quién lo hizo y si está desplegado.",
+    input: z.object({ proyecto }),
+    run: async ({ proyecto: id }) => (await import("../changes")).repoChanges(id),
+  }),
+
   defineTool({
     name: "repo_listar",
     project: "harness",
