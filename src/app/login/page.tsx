@@ -1,6 +1,11 @@
+import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { Note } from "@/components/ui";
 import { PANEL_COOKIE, panelCookieValue, panelPasswordOk } from "@/lib/auth";
+import { panelAuthed } from "@/lib/panel";
+
+export const metadata: Metadata = { title: "Entrar" };
 
 async function login(formData: FormData) {
   "use server";
@@ -11,18 +16,22 @@ async function login(formData: FormData) {
 }
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  if (await panelAuthed()) redirect("/");
   const { error } = await searchParams;
   const configured = Boolean(panelCookieValue());
   return (
-    <div className="login">
-      <h1>Entrar al panel</h1>
-      <p className="sub">Acceso del equipo de Genesis.</p>
-      {!configured && <div className="note">Falta configurar PANEL_PASSWORD (mínimo 8 caracteres) en las variables de entorno.</div>}
-      {error && configured && <div className="note">Contraseña incorrecta.</div>}
-      <form action={login}>
-        <input type="password" name="password" placeholder="Contraseña" autoFocus required />
-        <button className="primary" type="submit">Entrar</button>
-      </form>
+    <div className="loginwrap">
+      <div className="login">
+        <div className="brand"><div className="logo">G</div><div>Genesis <span>Harness</span></div></div>
+        <h1>Entrar al panel</h1>
+        <p>Todos los proyectos de Genesis en un solo lugar.</p>
+        {!configured && <Note>Falta configurar PANEL_PASSWORD (mínimo 8 caracteres) en las variables de entorno.</Note>}
+        {error && configured && <Note tone="bad">Contraseña incorrecta. Probá de nuevo.</Note>}
+        <form action={login}>
+          <input type="password" name="password" placeholder="Contraseña" aria-label="Contraseña" autoComplete="current-password" autoFocus required />
+          <button className="primary" type="submit">Entrar</button>
+        </form>
+      </div>
     </div>
   );
 }

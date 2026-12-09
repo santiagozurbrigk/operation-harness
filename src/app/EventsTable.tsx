@@ -7,9 +7,11 @@ export interface Row {
   kind: string; status: string; duration_ms: number; error: string | null;
 }
 
-const fmt = new Intl.DateTimeFormat("es-AR", { timeZone: "America/Argentina/Buenos_Aires", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const fmt = new Intl.DateTimeFormat("es-AR", { timeZone: "America/Argentina/Buenos_Aires", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+const STATUS: Record<string, string> = { ok: "ok", error: "error", denied: "rechazada", pending: "espera aprobación" };
+const dur = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms} ms`);
 
-/** Tabla de eventos que se refresca sola cada 5 segundos. */
+/** Tabla de interacciones que se refresca sola cada 5 segundos. */
 export function EventsTable({ initial, query, limit }: { initial: Row[]; query: string; limit: number }) {
   const [rows, setRows] = useState(initial);
   const [stale, setStale] = useState(false);
@@ -19,6 +21,7 @@ export function EventsTable({ initial, query, limit }: { initial: Row[]; query: 
   useEffect(() => {
     let alive = true;
     const tick = async () => {
+      if (document.hidden) return;
       try {
         const res = await fetch(`/api/panel/events?limit=${limit}${query ? "&" + query : ""}`, { cache: "no-store" });
         if (res.status === 401) return router.push("/login");
@@ -31,26 +34,30 @@ export function EventsTable({ initial, query, limit }: { initial: Row[]; query: 
     return () => { alive = false; clearInterval(id); };
   }, [query, limit, router]);
 
-  if (!rows.length) return <div className="empty">Todavía no hay interacciones con estos filtros.</div>;
   return (
     <>
-      <div className="filters"><span className="live">{stale ? "Sin conexión, reintentando…" : "En vivo · se actualiza cada 5 s"}</span></div>
-      <table>
-        <thead><tr><th>Cuándo</th><th>Proyecto</th><th>Tool</th><th>Quién</th><th>Estado</th><th>Duración</th><th>Error</th></tr></thead>
-        <tbody>
-          {rows.map((e) => (
-            <tr key={e.id} className="link" onClick={() => router.push(`/eventos/${e.id}`)}>
-              <td className="mono">{fmt.format(new Date(e.created_at))}</td>
-              <td>{e.project}</td>
-              <td className="mono">{e.tool}{e.kind !== "read" && <> <span className={`pill ${e.kind}`}>{e.kind}</span></>}</td>
-              <td>{e.actor} <span className="pill">{e.source}</span></td>
-              <td><span className={`pill ${e.status}`}>{e.status}</span></td>
-              <td className="mono">{e.duration_ms} ms</td>
-              <td className="err" title={e.error ?? ""}>{e.error ?? ""}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="filters"><span className={`live ${stale ? "off" : ""}`} role="status"><i />{stale ? "Sin conexión, reintentando…" : "En vivo"}</span></div>
+      {!rows.length ? <div className="empty">Todavía no hay interacciones con estos filtros.</div> : (
+        <div className="tablewrap">
+          <table>
+            <thead><tr><th>Cuándo</th><th>Herramienta</th><th>Proyecto</th><th>Quién</th><th>Resultado</th><th className="right">Duración</th></tr></thead>
+            <tbody>
+              {rows.map((e) => (
+                <tr key={e.id} className="rowlink" tabIndex={0} onClick={() => router.push(`/eventos/${e.id}`)}
+                  onKeyDown={(k) => { if (k.key === "Enter") router.push(`/eventos/${e.id}`); }}>
+                  <td className="mono nowrap">{fmt.format(new Date(e.created_at))}</td>
+                  <td><span className="mono">{e.tool}</span>{e.kind !== "read" && <> <span className={`pill ${e.kind}`}>escritura</span></>}
+                    {e.error && <div className="err" title={e.error}>{e.error}</div>}</td>
+                  <td>{e.project}</td>
+                  <td className="nowrap">{e.actor} <span className="pill">{e.source}</span></td>
+                  <td><span className={`pill ${e.status}`}>{STATUS[e.status] ?? e.status}</span></td>
+                  <td className="mono right nowrap">{dur(e.duration_ms)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </>
   );
 }

@@ -1,12 +1,16 @@
-import Link from "next/link";
+import type { Metadata } from "next";
 import { repoChanges, type RepoChanges } from "@/harness/changes";
 import { PROJECTS } from "@/harness/projects";
+import { Chip, Empty, Note, PageHeader, Section } from "@/components/ui";
 import { ago, requirePanel } from "@/lib/panel";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Modificaciones" };
 
-const DEPLOY: Record<string, string> = { success: "ok", failure: "error", error: "error", inactive: "", in_progress: "denied", queued: "denied", pending: "denied" };
-const PR: Record<string, string> = { mergeado: "ok", abierto: "denied", borrador: "", cerrado: "error" };
+const DEPLOY: Record<string, [string, string]> = {
+  success: ["ok", "publicado"], failure: ["error", "falló"], error: ["error", "falló"], inactive: ["", "reemplazado"],
+  in_progress: ["pending", "en curso"], queued: ["pending", "en cola"], pending: ["pending", "pendiente"],
+};
 
 export default async function ChangesPage({ searchParams }: { searchParams: Promise<{ proyecto?: string }> }) {
   await requirePanel();
@@ -18,48 +22,51 @@ export default async function ChangesPage({ searchParams }: { searchParams: Prom
   try { data = await repoChanges(current.id); } catch (e) { problem = (e as Error).message; }
   return (
     <>
-      <h1>Modificaciones</h1>
-      <p className="sub">Qué cambió en el código de cada proyecto y si está desplegado. Se lee de GitHub; los datos se refrescan cada 5 minutos.</p>
+      <PageHeader title="Modificaciones" sub="Qué cambió en el código de cada proyecto y si está publicado. Se lee de GitHub y se refresca cada 5 minutos." />
       <div className="filters">
-        {withRepo.map((p) => (
-          <Link key={p.id} href={`/cambios?proyecto=${p.id}`} className="pill" style={p.id === current.id ? { color: "var(--text)", borderColor: "var(--acc)" } : undefined}>{p.name}</Link>
-        ))}
-        {data && <span className="live">{data.repo}</span>}
+        <div className="chips">{withRepo.map((p) => <Chip key={p.id} href={`/cambios?proyecto=${p.id}`} on={p.id === current.id}>{p.name}</Chip>)}</div>
+        {data && <a className="live off mono" href={`https://github.com/${data.repo}`} target="_blank" rel="noreferrer">{data.repo} ↗</a>}
       </div>
-      {problem && <div className="note">{problem}</div>}
-      {data?.avisos.map((a) => <div className="note" key={a}>{a}</div>)}
+      {problem && <Note tone="bad">{problem}</Note>}
+      {data?.avisos.map((a) => <Note key={a}>{a}</Note>)}
       {data && (
         <>
-          <h2>Deploys</h2>
-          {!data.deploys.length ? <div className="empty">Este repo no tiene deploys informados en GitHub.</div> : (
-            <table>
-              <thead><tr><th style={{ width: 130 }}>Cuándo</th><th>Entorno</th><th style={{ width: 90 }}>Commit</th><th style={{ width: 130 }}>Estado</th><th>URL</th></tr></thead>
-              <tbody>{data.deploys.map((d, i) => (
-                <tr key={i}><td>{ago(d.fecha)}</td><td>{d.entorno}</td><td className="mono">{d.sha}</td>
-                  <td><span className={`pill ${DEPLOY[d.estado] ?? ""}`}>{d.estado}</span></td>
-                  <td>{d.url ? <a href={d.url} target="_blank" rel="noreferrer" style={{ color: "var(--acc)" }}>{d.url.replace("https://", "")}</a> : ""}</td></tr>
-              ))}</tbody>
-            </table>
-          )}
-          <h2>Commits en la rama principal</h2>
-          {!data.commits.length ? <div className="empty">Sin commits para mostrar.</div> : (
-            <table>
-              <thead><tr><th style={{ width: 130 }}>Cuándo</th><th style={{ width: 90 }}>Commit</th><th>Mensaje</th><th style={{ width: 160 }}>Autor</th></tr></thead>
-              <tbody>{data.commits.map((c) => (
-                <tr key={c.sha}><td>{ago(c.fecha)}</td><td className="mono"><a href={c.url} target="_blank" rel="noreferrer" style={{ color: "var(--acc)" }}>{c.sha}</a></td><td>{c.mensaje}</td><td>{c.autor}</td></tr>
-              ))}</tbody>
-            </table>
-          )}
-          <h2>Pull requests</h2>
-          {!data.pull_requests.length ? <div className="empty">Sin pull requests.</div> : (
-            <table>
-              <thead><tr><th style={{ width: 130 }}>Actualizado</th><th style={{ width: 70 }}>N.º</th><th>Título</th><th style={{ width: 110 }}>Estado</th><th style={{ width: 160 }}>Autor</th></tr></thead>
-              <tbody>{data.pull_requests.map((p) => (
-                <tr key={p.numero}><td>{ago(p.actualizado)}</td><td className="mono"><a href={p.url} target="_blank" rel="noreferrer" style={{ color: "var(--acc)" }}>{p.numero}</a></td><td>{p.titulo}</td>
-                  <td><span className={`pill ${PR[p.estado] ?? ""}`}>{p.estado}</span></td><td>{p.autor}</td></tr>
-              ))}</tbody>
-            </table>
-          )}
+          <Section title="Deploys">
+            {!data.deploys.length ? <Empty>Este repo no tiene deploys informados en GitHub.</Empty> : (
+              <div className="tablewrap"><table>
+                <thead><tr><th>Cuándo</th><th>Entorno</th><th>Commit</th><th>Estado</th><th>Dirección</th></tr></thead>
+                <tbody>{data.deploys.map((d, i) => {
+                  const [cls, label] = DEPLOY[d.estado] ?? ["", d.estado];
+                  return (
+                    <tr key={i}><td className="nowrap">{ago(d.fecha)}</td><td>{d.entorno}</td><td className="mono">{d.sha}</td>
+                      <td><span className={`pill ${cls}`}>{label}</span></td>
+                      <td>{d.url ? <a href={d.url} target="_blank" rel="noreferrer" className="link">{d.url.replace("https://", "")}</a> : ""}</td></tr>
+                  );
+                })}</tbody>
+              </table></div>
+            )}
+          </Section>
+          <Section title="Commits en la rama principal">
+            {!data.commits.length ? <Empty>Sin commits para mostrar.</Empty> : (
+              <div className="tablewrap"><table>
+                <thead><tr><th>Cuándo</th><th>Commit</th><th>Mensaje</th><th>Autor</th></tr></thead>
+                <tbody>{data.commits.map((c) => (
+                  <tr key={c.sha}><td className="nowrap">{ago(c.fecha)}</td><td className="mono"><a href={c.url} target="_blank" rel="noreferrer" className="link">{c.sha}</a></td><td>{c.mensaje}</td><td className="nowrap">{c.autor}</td></tr>
+                ))}</tbody>
+              </table></div>
+            )}
+          </Section>
+          <Section title="Pull requests">
+            {!data.pull_requests.length ? <Empty>Sin pull requests.</Empty> : (
+              <div className="tablewrap"><table>
+                <thead><tr><th>Actualizado</th><th>N.º</th><th>Título</th><th>Estado</th><th>Autor</th></tr></thead>
+                <tbody>{data.pull_requests.map((p) => (
+                  <tr key={p.numero}><td className="nowrap">{ago(p.actualizado)}</td><td className="mono"><a href={p.url} target="_blank" rel="noreferrer" className="link">#{p.numero}</a></td><td>{p.titulo}</td>
+                    <td><span className={`pill ${p.estado}`}>{p.estado}</span></td><td className="nowrap">{p.autor}</td></tr>
+                ))}</tbody>
+              </table></div>
+            )}
+          </Section>
         </>
       )}
     </>

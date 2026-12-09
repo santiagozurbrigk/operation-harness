@@ -1,32 +1,41 @@
+import type { Metadata } from "next";
 import { listEvents } from "@/harness/events";
 import { PROJECTS } from "@/harness/projects";
+import { Chip, PageHeader } from "@/components/ui";
 import { requirePanel } from "@/lib/panel";
 import { EventsTable } from "../EventsTable";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Interacciones" };
+
+const ESTADOS = [["", "Todas"], ["ok", "Correctas"], ["error", "Con error"], ["pending", "Esperan aprobación"], ["denied", "Rechazadas"]] as const;
 
 export default async function EventsPage({ searchParams }: { searchParams: Promise<{ project?: string; status?: string; tool?: string }> }) {
   await requirePanel();
   const f = await searchParams;
   const events = await listEvents({ project: f.project || undefined, status: f.status || undefined, tool: f.tool || undefined, limit: 200 });
-  const query = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]).toString();
+  const qs = (over: Record<string, string>) => {
+    const q = new URLSearchParams(Object.entries({ ...f, ...over }).filter(([, v]) => v) as [string, string][]).toString();
+    return q;
+  };
   return (
     <>
-      <h1>Interacciones</h1>
-      <p className="sub">Cada llamada que pasó por el harness: quién, qué tool, contra qué proyecto y cómo terminó. Clic en una fila para ver entrada y salida.</p>
+      <PageHeader title="Interacciones" sub="Cada llamada que pasó por el harness: quién, qué herramienta, contra qué proyecto y cómo terminó. Tocá una fila para ver qué se pidió y qué devolvió." />
+      <div className="filters">
+        <div className="chips">{ESTADOS.map(([v, l]) => <Chip key={v} href={`/eventos?${qs({ status: v })}`} on={(f.status ?? "") === v}>{l}</Chip>)}</div>
+      </div>
       <form className="filters" method="get">
-        <select name="project" defaultValue={f.project ?? ""}>
+        {f.status && <input type="hidden" name="status" value={f.status} />}
+        <select name="project" defaultValue={f.project ?? ""} aria-label="Proyecto">
           <option value="">Todos los proyectos</option>
-          {[...PROJECTS.map((p) => p.id), "harness"].map((id) => <option key={id} value={id}>{id}</option>)}
+          {PROJECTS.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          <option value="harness">Harness</option>
         </select>
-        <select name="status" defaultValue={f.status ?? ""}>
-          <option value="">Todos los estados</option>
-          <option value="ok">ok</option><option value="error">error</option><option value="denied">denied</option>
-        </select>
-        <input name="tool" placeholder="Tool contiene…" defaultValue={f.tool ?? ""} />
+        <input name="tool" placeholder="Buscar herramienta…" aria-label="Herramienta" defaultValue={f.tool ?? ""} />
         <button type="submit">Filtrar</button>
+        {(f.project || f.tool || f.status) && <a className="link" href="/eventos">Limpiar</a>}
       </form>
-      <EventsTable initial={events} query={query} limit={200} />
+      <EventsTable initial={events} query={qs({})} limit={200} />
     </>
   );
 }

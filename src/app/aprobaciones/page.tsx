@@ -4,9 +4,11 @@ import { listApprovals, type Approval } from "@/harness/approvals";
 import { isConfigured } from "@/harness/db";
 import { decide } from "@/harness/gateway";
 import { findTool } from "@/harness/registry";
+import { Empty, Note, PageHeader, Section } from "@/components/ui";
 import { ago, fmtDate, panelAuthed, requirePanel } from "@/lib/panel";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Aprobaciones" };
 const NAME_COOKIE = "harness_name";
 
 async function decideAction(formData: FormData) {
@@ -29,12 +31,12 @@ function Changes({ a }: { a: Approval }) {
   if (!a.preview) return <pre>{JSON.stringify(a.input, null, 2)}</pre>;
   const hasBefore = a.preview.cambios.some((c) => c.antes !== undefined);
   return (
-    <table>
+    <div className="tablewrap"><table>
       <thead><tr><th style={{ width: 120 }}>Campo</th>{hasBefore && <th>Antes</th>}<th>{hasBefore ? "Después" : "Valor"}</th></tr></thead>
       <tbody>{a.preview.cambios.map((c) => (
         <tr key={c.campo}><td className="mono">{c.campo}</td>{hasBefore && <td className="before">{show(c.antes)}</td>}<td className="after">{show(c.despues)}</td></tr>
       ))}</tbody>
-    </table>
+    </table></div>
   );
 }
 
@@ -48,11 +50,10 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
   const name = (await cookies()).get(NAME_COOKIE)?.value ?? "";
   return (
     <>
-      <h1>Aprobaciones</h1>
-      <p className="sub">Cambios que un agente pidió hacer en un proyecto. Nada se aplica hasta que alguien del equipo lo aprueba acá.</p>
-      {msg && <div className="note">{msg}</div>}
-      {!isConfigured("PLATFORM_WRITE_DATABASE_URL") && <div className="note">Falta PLATFORM_WRITE_DATABASE_URL: los pedidos sobre Genesis Platform se pueden aprobar pero van a fallar al aplicarse.</div>}
-      {!pending.length && <div className="empty">No hay pedidos esperando aprobación.</div>}
+      <PageHeader title="Aprobaciones" sub="Cambios que un agente pidió hacer en un proyecto. Nada se aplica hasta que alguien del equipo lo aprueba acá." />
+      {msg && <Note tone={/fall|incorrect|Escribí|venci|no se/i.test(msg) ? "warn" : "good"}>{msg}</Note>}
+      {!isConfigured("PLATFORM_WRITE_DATABASE_URL") && <Note>Falta PLATFORM_WRITE_DATABASE_URL: los pedidos sobre Genesis Platform se pueden aprobar pero van a fallar al aplicarse.</Note>}
+      {!pending.length && <Empty icon="check">No hay pedidos esperando aprobación.</Empty>}
       {pending.map((a) => (
         <div className="approval" key={a.id}>
           <h3>{a.preview?.titulo ?? a.tool}</h3>
@@ -60,16 +61,16 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
           <Changes a={a} />
           <form action={decideAction}>
             <input type="hidden" name="id" value={a.id} />
-            <input name="by" placeholder="Tu nombre" defaultValue={name} required maxLength={40} style={{ width: 150 }} />
-            <input name="note" placeholder="Nota (opcional, se le muestra al agente)" maxLength={300} />
+            <input name="by" placeholder="Tu nombre" aria-label="Tu nombre" defaultValue={name} required maxLength={40} style={{ width: 150 }} />
+            <input name="note" aria-label="Nota" placeholder="Nota (opcional, se le muestra al agente)" maxLength={300} />
             <button className="primary" type="submit" name="decision" value="approve">Aprobar y aplicar</button>
             <button className="danger" type="submit" name="decision" value="reject">Rechazar</button>
           </form>
         </div>
       ))}
-      <h2>Historial</h2>
-      {!history.length ? <div className="empty">Todavía no hay pedidos decididos.</div> : (
-        <table>
+      <Section title="Historial">
+      {!history.length ? <Empty>Todavía no hay pedidos decididos.</Empty> : (
+        <div className="tablewrap"><table>
           <thead><tr><th style={{ width: 150 }}>Pedido</th><th>Cambio</th><th style={{ width: 110 }}>Pidió</th><th style={{ width: 110 }}>Estado</th><th style={{ width: 130 }}>Decidió</th><th>Nota / error</th></tr></thead>
           <tbody>{history.map((a) => {
             const st = a.status === "pending" ? "vencido" : LABEL[a.status];
@@ -84,8 +85,9 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
               </tr>
             );
           })}</tbody>
-        </table>
+        </table></div>
       )}
+      </Section>
     </>
   );
 }
